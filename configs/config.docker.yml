@@ -1,3 +1,9 @@
 # generated-from:396efe7e089b16f52703ded1570f07df8f3651f02a0cc2da02b5086a8d5a9417 DO NOT REMOVE, DO UPDATE
 
-# Add in specific configs for docker
+# Show the files in the /data directory (mount a directory of files on /data).
+ACHWebViewer:
+  Sources:
+    - id: "data"
+      filesystem:
+        paths:
+          - "/data/"

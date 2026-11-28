@@ -91,7 +91,7 @@ run: build
 	./bin/ach-web-viewer
 
 docker-run:
-	docker run -v ${PWD}/data:/data -v ${PWD}/configs:/configs --env APP_CONFIG="/configs/config.yml" -it --rm moov/ach-web-viewer:${VERSION}
+	docker run -p 8585:8585 -p 9595:9595 -v ${PWD}/data:/data -v ${PWD}/configs:/configs --env APP_CONFIG="/configs/config.docker.yml" -it --rm moov/ach-web-viewer:${VERSION}
 
 test:
 	go test -cover github.com/moov-io/ach-web-viewer/...
