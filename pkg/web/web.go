@@ -3,9 +3,11 @@ package web
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
+	"io/fs"
 	"net/http"
 	"path"
 	"path/filepath"
@@ -170,9 +172,10 @@ func getFile(logger log.Logger, cfg service.DisplayConfig, listers filelist.List
 		})
 
 		file, err := listers.GetFile(ctx, sourceID, fullPath)
+		status, reason := describeFileError(file, err)
 		if err != nil {
 			logger.Warn().Logf("ERROR: getting file %v\n", err)
-			w.WriteHeader(http.StatusInternalServerError)
+			w.WriteHeader(status)
 		}
 
 		w.Header().Set("Content-Type", "text/html")
@@ -181,7 +184,7 @@ func getFile(logger log.Logger, cfg service.DisplayConfig, listers filelist.List
 		if file.HasContents() {
 			webdisplay.Contents(&contents, &cfg, file)
 		} else {
-			contents.WriteString("file not found...")
+			contents.WriteString(reason)
 		}
 
 		validationError := file.Validate()
@@ -198,6 +201,27 @@ func getFile(logger log.Logger, cfg service.DisplayConfig, listers filelist.List
 			logger.Error().LogErrorf("ERROR: rendering file template: %v\n", err)
 		}
 	}
+}
+
+// describeFileError returns the HTTP status and the text to show when a file has no contents.
+// The text gives the reason without exposing server paths or storage details. Those stay in the server log.
+func describeFileError(file *filelist.File, err error) (int, string) {
+	switch {
+	case err == nil:
+		return http.StatusOK, "file not found..."
+	case errors.Is(err, filelist.ErrInvalidPath):
+		return http.StatusBadRequest, "invalid path: the file is not inside a configured source..."
+	case errors.Is(err, filelist.ErrSourceNotFound):
+		return http.StatusNotFound, "source not found: check the source ID in the URL..."
+	case errors.Is(err, fs.ErrNotExist):
+		return http.StatusNotFound, "file not found..."
+	case errors.Is(err, fs.ErrPermission):
+		return http.StatusInternalServerError, "unable to read the file: permission denied..."
+	case file != nil:
+		// The file was read, but it could not be parsed.
+		return http.StatusInternalServerError, fmt.Sprintf("unable to parse the file: %v", err)
+	}
+	return http.StatusInternalServerError, "unable to read the file: check the server log for details..."
 }
 
 func setMetadata(file *filelist.File) map[string]string {

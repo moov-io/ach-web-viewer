@@ -2,12 +2,21 @@ package filelist
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/moov-io/ach-web-viewer/pkg/service"
+)
+
+var (
+	// ErrInvalidPath is returned when a requested file is not inside a configured source path.
+	ErrInvalidPath = errors.New("invalid path")
+
+	// ErrSourceNotFound is returned when a requested source ID is not configured.
+	ErrSourceNotFound = errors.New("source not found")
 )
 
 type Files struct {
@@ -118,5 +127,5 @@ func (ls Listers) GetFile(ctx context.Context, sourceID, path string) (*File, er
 			return ls[i].GetFile(ctx, path)
 		}
 	}
-	return nil, fmt.Errorf("%s not found for sourceID=%s", path, sourceID)
+	return nil, fmt.Errorf("%w: sourceID=%s", ErrSourceNotFound, sourceID)
 }
