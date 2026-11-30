@@ -185,3 +185,26 @@ jobs:
     - name: Docker Manifest
       if: ${{ env.DOCKER_USERNAME != '' }}
       run: make docker-hub-manifest
+
+    # The release is made as a pre-release above, so this only runs for a release
+    # that was already published as a full release. A promoted pre-release is handled
+    # by the Docker Hub Latest workflow.
+    - name: Docker Latest
+      if: ${{ env.DOCKER_USERNAME != '' }}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: ${{ github.ref_name }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        prerelease=$(gh release view "$TAG" --repo "$REPO" --json isPrerelease --jq .isPrerelease)
+        if [ "$prerelease" = "true" ]; then
+          echo "$TAG is a pre-release, not pushing the latest tag"
+          exit 0
+        fi
+        latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+        if [ "$latest" != "$TAG" ]; then
+          echo "$TAG is not the latest release ($latest), not pushing the latest tag"
+          exit 0
+        fi
+        make docker-hub-latest VERSION="$TAG"

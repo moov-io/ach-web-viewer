@@ -77,6 +77,11 @@ docker-hub-manifest:
 	fi
 	docker buildx imagetools create -t moov/ach-web-viewer:${VERSION} moov/ach-web-viewer:${VERSION}.arm64 moov/ach-web-viewer:${VERSION}.amd64
 
+# Point the latest tag at an existing version tag. Only use it for a release that is not a pre-release.
+.PHONY: docker-hub-latest
+docker-hub-latest:
+	docker buildx imagetools create -t moov/ach-web-viewer:latest moov/ach-web-viewer:${VERSION}
+
 .PHONY: dev-docker
 dev-docker:
 	docker build --pull ${DOCKER_BUILD_FLAGS} --build-arg VERSION=${DEV_VERSION} -t moov/ach-web-viewer:${DEV_VERSION} -f Dockerfile .
