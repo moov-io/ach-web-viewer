@@ -26,6 +26,7 @@ ACHWebViewer:
     Admin:
       Bind:
         Address: ":9595"
+      # /debug/pprof is off unless Enabled is true
       Pprof:
         Enabled: false
 
@@ -78,8 +79,8 @@ Field | Default | Description
 ----- | ------- | -----------
 `Servers.Public.Bind.Address` | `:8585` | Address of the web pages and the JSON API.
 `Servers.Public.BasePath` | none | Path prefix of the web pages and the JSON API, for example `/ach`. With no value they are served from `/`.
-`Servers.Admin.Bind.Address` | `:9595` | Address of the admin server. It serves `/metrics`, `/live`, `/ready` and `/debug/pprof`.
-`Servers.Admin.Pprof.Enabled` | on | Set to `false` to turn off `/debug/pprof`. The setting `Servers.Admin.Pprof.Secret` requires a bearer token for `/debug/pprof`.
+`Servers.Admin.Bind.Address` | `:9595` | Address of the admin server. It serves `/metrics`, `/live` and `/ready`. It serves `/debug/pprof` only when `Servers.Admin.Pprof.Enabled` is `true`.
+`Servers.Admin.Pprof.Enabled` | `false` | Set to `true` to serve `/debug/pprof` on the admin server. It is off when `Servers.Admin.Pprof` is not set. Set `Servers.Admin.Pprof.Secret` to require a bearer token for `/debug/pprof`.
 
 ACH Web Viewer does not have authentication or TLS. Read the [Security notes](RUNNING.md#security) before you run it.
 
