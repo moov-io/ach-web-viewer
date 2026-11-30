@@ -1,7 +1,15 @@
 # generated-from:417eda58ef45b7bc37123b3a89af65524aeb39e9ec7b624c7fed05d9d2013660 DO NOT REMOVE, DO UPDATE
 
-version: '3'
-
+# Builds the image from this repository and shows the files in ./data.
+# Open http://localhost:8585/ after it starts.
 services:
-networks:
-    intranet:
+  ach-web-viewer:
+    build: .
+    ports:
+      - "8585:8585"
+      - "9595:9595"
+    volumes:
+      - ./data:/data
+      - ./configs:/configs:ro
+    environment:
+      APP_CONFIG: /configs/config.docker.yml

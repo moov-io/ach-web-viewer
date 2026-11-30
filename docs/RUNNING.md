@@ -49,6 +49,16 @@ docker run -p 8585:8585 -p 9595:9595 \
 
 Open [http://localhost:8585/](http://localhost:8585/).
 
+### Docker Compose
+
+The [docker-compose.yml](../docker-compose.yml) in this repository builds the image and runs it with the same ports, volumes and `APP_CONFIG` as the `docker run` command above. It shows the ACH files in the `data` directory of the repository, with the [Docker configuration](../configs/config.docker.yml).
+
+```
+docker compose up --build
+```
+
+Copy ACH files into `data/` and open [http://localhost:8585/](http://localhost:8585/). Use `docker compose down` to stop it.
+
 ### Release binaries
 
 Download the binary for your platform from the [releases page](https://github.com/moov-io/ach-web-viewer/releases), set `APP_CONFIG` to your configuration and start it.
