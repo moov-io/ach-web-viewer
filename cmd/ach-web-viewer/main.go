@@ -34,10 +34,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	if len(listers) == 0 {
-		env.Logger.Warn().Log("no sources are configured, so no files will be listed. Set APP_CONFIG to a config file with ACHWebViewer.Sources")
-	}
-
 	api.AppendRoutes(env.Logger, env.PublicRouter, listers)
 	web.AppendRoutes(env, listers, env.Config.Servers.Public.BasePath)
 

@@ -87,8 +87,11 @@ dev-push:
 
 # Extra utilities not needed for building
 
+# The server needs a config file with sources. Set APP_CONFIG to use your own.
+APP_CONFIG ?= ./examples/config.yml
+
 run: build
-	./bin/ach-web-viewer
+	APP_CONFIG=${APP_CONFIG} ./bin/ach-web-viewer
 
 docker-run:
 	docker run -p 8585:8585 -p 9595:9595 -v ${PWD}/data:/data -v ${PWD}/configs:/configs --env APP_CONFIG="/configs/config.docker.yml" -it --rm moov/ach-web-viewer:${VERSION}

@@ -15,6 +15,9 @@ var (
 	// ErrInvalidPath is returned when a requested file is not inside a configured source path.
 	ErrInvalidPath = errors.New("invalid path")
 
+	// ErrNoSources is returned when the configuration has no sources.
+	ErrNoSources = errors.New("no sources are configured: set APP_CONFIG to a config file with ACHWebViewer.Sources")
+
 	// ErrSourceNotFound is returned when a requested source ID is not configured.
 	ErrSourceNotFound = errors.New("source not found")
 )
@@ -96,6 +99,10 @@ func filterFilesByPattern(opts ListOpts, files Files) Files {
 }
 
 func NewListers(ss service.Sources) (Listers, error) {
+	if len(ss) == 0 {
+		return nil, ErrNoSources
+	}
+
 	var out Listers
 	for i := range ss {
 		ls, err := createLister(ss[i])
