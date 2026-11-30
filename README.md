@@ -22,7 +22,27 @@ If you believe you have identified a security vulnerability please responsibly r
 
 ## Getting Started
 
-Download the [docker image](https://hub.docker.com/r/moov/ach-web-viewer) or source code and run ach-web-viewer with the [example config](./examples).
+Download the [docker image](https://hub.docker.com/r/moov/ach-web-viewer), a [release binary](https://github.com/moov-io/ach-web-viewer/releases) or the source code. Start it with a configuration that lists where your files are.
+
+Run the [example config](./examples/config.yml) from the source code:
+
+```
+APP_CONFIG=./examples/config.yml go run ./cmd/ach-web-viewer
+```
+
+Then open [http://localhost:8585/ach/?startDate=2020-01-01](http://localhost:8585/ach/?startDate=2020-01-01). The file list shows the files that were last modified in the last 7 days unless you set `startDate`.
+
+Run the docker image with a directory of ACH files:
+
+```
+docker run -p 8585:8585 -p 9595:9595 \
+  -v /path/to/ach/files:/data \
+  -v ${PWD}/configs:/configs \
+  --env APP_CONFIG="/configs/config.docker.yml" \
+  moov/ach-web-viewer:<version>
+```
+
+**ACH Web Viewer has no authentication and does not use TLS.** Anyone who can reach it can read the files it shows. Run it on a private network or behind an authenticating proxy. See [Running](docs/RUNNING.md#security) and [Configuration](docs/CONFIGURATION.md) for more.
 
 ## Getting Help
 
@@ -41,7 +61,7 @@ Twitter [@moov](https://twitter.com/moov)	| You can follow Moov.io's Twitter fee
 
 Yes please! Please review our [Contributing guide](CONTRIBUTING.md) and [Code of Conduct](https://github.com/moov-io/ach/blob/master/CODE_OF_CONDUCT.md) to get started! Checkout our [issues for first time contributors](https://github.com/moov-io/ach-web-viewer/contribute) for something to help out with.
 
-This project uses [Go Modules](https://github.com/golang/go/wiki/Modules) and uses Go 1.14 or higher. See [Golang's install instructions](https://golang.org/doc/install) for help setting up Go. You can download the source code and we offer [tagged and released versions](https://github.com/moov-io/ach-web-viewer/releases/latest) as well. We highly recommend you use a tagged release for production.
+This project uses [Go Modules](https://github.com/golang/go/wiki/Modules) and uses the version of Go in [go.mod](go.mod) or higher. See [Golang's install instructions](https://golang.org/doc/install) for help setting up Go. You can download the source code and we offer [tagged and released versions](https://github.com/moov-io/ach-web-viewer/releases/latest) as well. We highly recommend you use a tagged release for production.
 
 ### Test Coverage
 
