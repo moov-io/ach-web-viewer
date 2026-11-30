@@ -41,3 +41,5 @@ cover.out
 
 .DS_Store
 /vendor/
+# Downloaded tools
+*.whl
