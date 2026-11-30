@@ -63,10 +63,20 @@ func bootHTTPServer(name string, routes *mux.Router, errs chan<- error, logger l
 	return serve, shutdownServer
 }
 
+// adminPprof returns the pprof settings of the admin server. The admin server of moov-io/base
+// turns pprof on without authentication when the setting is nil. This app turns it off unless
+// Servers.Admin.Pprof is set, so /debug/pprof is not exposed by accident.
+func adminPprof(cfg *admin.Pprof) *admin.Pprof {
+	if cfg == nil {
+		return &admin.Pprof{Enabled: false}
+	}
+	return cfg
+}
+
 func bootAdminServer(errs chan<- error, logger log.Logger, config HTTPConfig) *admin.Server {
 	adminServer, err := admin.New(admin.Opts{
 		Addr:  config.Bind.Address,
-		Pprof: config.Pprof,
+		Pprof: adminPprof(config.Pprof),
 	})
 	if err != nil {
 		errs <- logger.Fatal().LogErrorf("running admin server: %w", err).Err()

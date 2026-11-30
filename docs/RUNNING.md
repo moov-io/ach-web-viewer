@@ -31,7 +31,7 @@ ACH Web Viewer has no authentication and does not use TLS. Anyone who can reach 
 - Put an authenticating reverse proxy (with TLS) in front of the public port (`:8585`).
 - Bind the servers to a private address with `Servers.Public.Bind.Address` and `Servers.Admin.Bind.Address`, for example `127.0.0.1:8585`.
 - Hide sensitive values with the [`Display.Masking` options](CONFIGURATION.md#display). Nothing is masked by default.
-- The admin server also serves `/debug/pprof` unless `Servers.Admin.Pprof.Enabled` is `false`. Keep the admin port private.
+- The admin server serves `/debug/pprof` only when `Servers.Admin.Pprof.Enabled` is `true`. If you turn it on, set `Servers.Admin.Pprof.Secret` and keep the admin port private.
 
 ### Docker image
 

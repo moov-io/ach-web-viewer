@@ -21,7 +21,7 @@ func TestBootAdminServer_PprofExposure(t *testing.T) {
 		pprof  *admin.Pprof
 		status int
 	}{
-		{name: "omitted config keeps historical pprof on", pprof: nil, status: http.StatusOK},
+		{name: "omitted config turns pprof off", pprof: nil, status: http.StatusNotFound},
 		{name: "explicitly disabled", pprof: &admin.Pprof{Enabled: false}, status: http.StatusNotFound},
 		{name: "explicitly enabled", pprof: &admin.Pprof{Enabled: true}, status: http.StatusOK},
 	}
@@ -85,4 +85,15 @@ func adminHTTPStatus(t *testing.T, addr, path string) int {
 
 	require.NoError(t, last)
 	return 0
+}
+
+func TestAdminPprof(t *testing.T) {
+	// Omitted config is off. The admin package of moov-io/base would turn it on.
+	got := adminPprof(nil)
+	require.NotNil(t, got)
+	require.False(t, got.Enabled)
+
+	// Set config is used as it is
+	cfg := &admin.Pprof{Enabled: true, Secret: "secret"}
+	require.Same(t, cfg, adminPprof(cfg))
 }
