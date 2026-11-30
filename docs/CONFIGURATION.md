@@ -109,7 +109,7 @@ Masking is applied to ACH files. Other file types, such as FedACH reports, are s
 
 ### Sources
 
-Each source has an `id` and one of `filesystem`, `ACHGateway` or `bucket`. The files of all sources are shown on the same page. The server shows no files when no sources are configured, and writes a warning to the log.
+Each source has an `id` and one of `filesystem`, `ACHGateway` or `bucket`. The files of all sources are shown on the same page. At least one source is required. The server stops at startup with an error when no sources are configured.
 
 If the viewer can not read one source, the file list shows an error for all sources. Make sure each source in the configuration can be reached.
 

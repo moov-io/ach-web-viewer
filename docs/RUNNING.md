@@ -8,9 +8,9 @@
 
 ### Getting Started
 
-No configuration is required to start the server. Without a configuration it serves on `:8585` and has no sources, so the file list is empty. The admin server serves on `:9595` with `/metrics` (Prometheus format), `/live` and `/ready`.
+The server needs at least one source. It stops at startup with an error when no sources are configured. When it runs, it serves on `:8585`. The admin server serves on `:9595` with `/metrics` (Prometheus format), `/live` and `/ready`.
 
-Add a source to show files. This `config.yml` shows the ACH files in `/path/to/ach/files`:
+Set `APP_CONFIG` to a config file with a source. This `config.yml` shows the ACH files in `/path/to/ach/files`:
 
 ```yaml
 ACHWebViewer:
