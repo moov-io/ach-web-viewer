@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -48,7 +49,7 @@ func bootHTTPServer(name string, routes *mux.Router, errs chan<- error, logger l
 	// Start main HTTP server
 	go func() {
 		logger.Info().Log(fmt.Sprintf("%s listening on %s", name, config.Bind.Address))
-		if err := serve.ListenAndServe(); err != nil {
+		if err := serve.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errs <- logger.Fatal().LogErrorf("problem starting http: %w", err).Err()
 		}
 	}()
@@ -74,7 +75,7 @@ func bootAdminServer(errs chan<- error, logger log.Logger, config HTTPConfig) *a
 
 	go func() {
 		logger.Info().Log(fmt.Sprintf("listening on %s", adminServer.BindAddr()))
-		if err := adminServer.Listen(); err != nil {
+		if err := adminServer.Listen(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errs <- logger.Fatal().LogErrorf("problem starting admin http: %w", err).Err()
 		}
 	}()

@@ -74,27 +74,24 @@ func (ls *filesystemLister) GetFile(ctx context.Context, path string) (*File, er
 	))
 	defer span.End()
 
-	path = filepath.Clean(path)
-
-	if strings.Contains(path, "..") || strings.HasPrefix(path, "/") {
-		return nil, errors.New("invalid path")
-	}
-	if !ls.underConfiguredRoot(path) {
-		return nil, errors.New("invalid path")
+	path, err := ls.resolvePath(path)
+	if err != nil {
+		return nil, err
 	}
 
 	fd, err := os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("problem opening %s: %v", path, err)
+		return nil, fmt.Errorf("problem opening %s: %w", path, err)
 	}
+	defer fd.Close()
 
 	_, name := filepath.Split(fd.Name())
 
 	parsed, err := readFile(name, fd)
 
-	var stat fs.FileInfo
-	if fd != nil {
-		stat, _ = fd.Stat()
+	stat, statErr := fd.Stat()
+	if statErr != nil {
+		return nil, fmt.Errorf("problem reading %s: %w", path, statErr)
 	}
 
 	return mergeParsed(&File{
@@ -103,6 +100,31 @@ func (ls *filesystemLister) GetFile(ctx context.Context, path string) (*File, er
 		CreatedAt:   stat.ModTime(),
 		Size:        stat.Size(),
 	}, parsed), err
+}
+
+// resolvePath returns the path to open for the requested path. The result is always inside
+// one of the configured roots, otherwise ErrInvalidPath is returned.
+//
+// The web UI builds file URLs by joining the source path onto the base path, which drops the
+// leading slash of absolute roots (e.g. "/data/a.ach" is requested as "data/a.ach"). So
+// a relative request is tried as given and then as an absolute path.
+func (ls *filesystemLister) resolvePath(path string) (string, error) {
+	path = filepath.Clean(path)
+
+	if strings.Contains(path, "..") {
+		return "", ErrInvalidPath
+	}
+
+	candidates := []string{path}
+	if !filepath.IsAbs(path) {
+		candidates = append(candidates, string(filepath.Separator)+path)
+	}
+	for _, candidate := range candidates {
+		if ls.underConfiguredRoot(candidate) {
+			return candidate, nil
+		}
+	}
+	return "", ErrInvalidPath
 }
 
 // underConfiguredRoot reports whether path (after Clean) resolves inside

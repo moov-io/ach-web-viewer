@@ -109,7 +109,7 @@ endif
 
 dist: clean build
 ifeq ($(OS),Windows_NT)
-	CGO_ENABLED=1 GOOS=windows go build -o bin/ach-web-viewer.exe cmd/ach-web-viewer/*
+	CGO_ENABLED=1 GOOS=windows go build -ldflags "-X github.com/moov-io/ach-web-viewer.Version=${VERSION}" -o bin/ach-web-viewer.exe cmd/ach-web-viewer/*
 else
-	CGO_ENABLED=1 GOOS=$(PLATFORM) go build -o bin/ach-web-viewer-$(PLATFORM)-amd64 cmd/ach-web-viewer/*
+	CGO_ENABLED=1 GOOS=$(PLATFORM) go build -ldflags "-X github.com/moov-io/ach-web-viewer.Version=${VERSION}" -o bin/ach-web-viewer-$(PLATFORM)-amd64 cmd/ach-web-viewer/*
 endif
