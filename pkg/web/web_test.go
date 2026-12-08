@@ -104,3 +104,41 @@ func TestGetFile_AbsoluteSource(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, code)
 	require.Contains(t, body, "source not found")
 }
+
+func TestGetFile_ExplainsReturnCodes(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	for _, name := range []string{"return-WEB.ach", "ppd-debit.ach"} {
+		bs, err := os.ReadFile(filepath.Join("..", "..", "testdata", name))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(root, name), bs, 0600))
+	}
+
+	env := &service.Environment{
+		Logger:       log.NewNopLogger(),
+		Config:       &service.Config{},
+		PublicRouter: mux.NewRouter(),
+	}
+	listers, err := filelist.NewListers(service.Sources{
+		{ID: "odfi", Filesystem: &service.FilesystemConfig{Paths: []string{root + "/"}}},
+	})
+	require.NoError(t, err)
+	AppendRoutes(env, listers, "")
+
+	get := func(name string) string {
+		req := httptest.NewRequest("GET", "/sources/odfi"+root+"/"+name, nil)
+		w := httptest.NewRecorder()
+		env.PublicRouter.ServeHTTP(w, req)
+		require.Equal(t, http.StatusOK, w.Code)
+		return w.Body.String()
+	}
+
+	body := get("return-WEB.ach")
+	require.Contains(t, body, `<td class="metadata-key">Return R01</td>`)
+	require.Contains(t, body, "Insufficient Funds: Available balance is not sufficient")
+	require.Contains(t, body, "Return R03")
+
+	body = get("ppd-debit.ach")
+	require.NotContains(t, body, `metadata-key">Return `)
+	require.NotContains(t, body, `metadata-key">Correction `)
+}

@@ -40,7 +40,30 @@ func (a *ACHFile) Validate() error {
 
 func (a *ACHFile) RecordCount() int64 { return 0 }
 
-func (a *ACHFile) Metadata() map[string]string { return nil }
+func (a *ACHFile) Metadata() map[string]string {
+	if a == nil || a.File == nil {
+		return nil
+	}
+
+	out := make(map[string]string)
+	for _, b := range a.File.Batches {
+		for _, entry := range b.GetEntries() {
+			if addenda := entry.Addenda99; addenda != nil {
+				out["Return "+addenda.ReturnCode] = "unknown code"
+				if code := addenda.ReturnCodeField(); code != nil {
+					out["Return "+addenda.ReturnCode] = code.Reason + ": " + code.Description
+				}
+			}
+			if addenda := entry.Addenda98; addenda != nil {
+				out["Correction "+addenda.ChangeCode] = "unknown code"
+				if code := addenda.ChangeCodeField(); code != nil {
+					out["Correction "+addenda.ChangeCode] = code.Reason + ": " + code.Description
+				}
+			}
+		}
+	}
+	return out
+}
 
 func parseACH(_ string, r io.Reader) (Document, error) {
 	file, err := readACHFile(r)
