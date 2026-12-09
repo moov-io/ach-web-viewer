@@ -1,7 +1,12 @@
 package web
 
 import (
+	"bytes"
+	"fmt"
+	"html"
+	"html/template"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/moov-io/ach"
@@ -10,6 +15,10 @@ import (
 	"github.com/moov-io/ach/cmd/achcli/describe"
 	"github.com/moov-io/ach/cmd/achcli/describe/mask"
 )
+
+const codeMark = '\x00'
+
+var codeMarkPattern = regexp.MustCompile("\x00([^\x00]+)\x00")
 
 func Contents(w io.Writer, cfg *service.DisplayConfig, file *filelist.File) error {
 	if file == nil || file.Document == nil {
@@ -23,7 +32,12 @@ func Contents(w io.Writer, cfg *service.DisplayConfig, file *filelist.File) erro
 	case *filelist.ACHFile:
 		return File(w, cfg, doc.File)
 	case filelist.HumanWriter:
-		return doc.WriteHuman(w)
+		var buf bytes.Buffer
+		if err := doc.WriteHuman(&buf); err != nil {
+			return err
+		}
+		_, err := io.WriteString(w, html.EscapeString(buf.String()))
+		return err
 	}
 	return nil
 }
@@ -43,13 +57,59 @@ func format(cfg *service.DisplayConfig) string {
 }
 
 func achcliDescribe(w io.Writer, cfg service.MaskingConfig, file *ach.File) error {
-	describe.File(w, file, &describe.Opts{
+	var buf bytes.Buffer
+	describe.File(&buf, file, &describe.Opts{
 		Options: mask.Options{
 			MaskAccountNumbers: cfg.AccountNumbers,
 			MaskCorrectedData:  cfg.CorrectedData,
 			MaskNames:          cfg.Names,
 		},
 		PrettyAmounts: cfg.PrettyAmounts,
+		CodeFormatter: markCode,
 	})
-	return nil
+	_, err := io.WriteString(w, string(RenderDescribedHTML(buf.String())))
+	return err
+}
+
+func markCode(code string) string {
+	return string(codeMark) + code + string(codeMark)
+}
+
+// RenderDescribedHTML HTML-escapes describe output and turns marked return and
+// correction codes into hoverable spans. The rest of the text is escaped so
+// formatter markup is the only HTML.
+func RenderDescribedHTML(plain string) template.HTML {
+	escaped := html.EscapeString(plain)
+	return template.HTML(codeMarkPattern.ReplaceAllStringFunc(escaped, func(match string) string {
+		parts := codeMarkPattern.FindStringSubmatch(match)
+		if len(parts) != 2 {
+			return match
+		}
+		return codeSpan(parts[1])
+	}))
+}
+
+func codeSpan(code string) string {
+	return fmt.Sprintf(`<span class="ach-code" title="%s">%s</span>`, html.EscapeString(codeTitle(code)), html.EscapeString(code))
+}
+
+func codeTitle(code string) string {
+	if rc := ach.LookupReturnCode(code); rc != nil {
+		return joinReason(rc.Reason, rc.Description)
+	}
+	if cc := ach.LookupChangeCode(code); cc != nil {
+		return joinReason(cc.Reason, cc.Description)
+	}
+	return "Unknown ACH code"
+}
+
+func joinReason(reason, description string) string {
+	switch {
+	case reason != "" && description != "":
+		return reason + ": " + description
+	case reason != "":
+		return reason
+	default:
+		return description
+	}
 }

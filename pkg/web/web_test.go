@@ -104,3 +104,38 @@ func TestGetFile_AbsoluteSource(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, code)
 	require.Contains(t, body, "source not found")
 }
+
+func TestGetFile_ReturnCodeHover(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("absolute paths with a leading slash are not used on windows")
+	}
+
+	ach, err := os.ReadFile(filepath.Join("..", "..", "testdata", "return-WEB.ach"))
+	require.NoError(t, err)
+
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(root, "return-WEB.ach"), ach, 0600))
+
+	env := &service.Environment{
+		Logger:       log.NewNopLogger(),
+		Config:       &service.Config{},
+		PublicRouter: mux.NewRouter(),
+	}
+	listers, err := filelist.NewListers(service.Sources{
+		{ID: "odfi", Filesystem: &service.FilesystemConfig{Paths: []string{root + "/"}}},
+	})
+	require.NoError(t, err)
+	AppendRoutes(env, listers, "")
+
+	req := httptest.NewRequest("GET", "/sources/odfi"+root+"/return-WEB.ach", nil)
+	w := httptest.NewRecorder()
+	env.PublicRouter.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+	body := w.Body.String()
+
+	require.Contains(t, body, `<span class="ach-code" title="Insufficient Funds:`)
+	require.Contains(t, body, ">R01</span>")
+	require.NotContains(t, body, "&lt;span")
+	require.Contains(t, body, `class="ach-code"`)
+}
