@@ -80,6 +80,7 @@ func markCode(code string) string {
 // formatter markup is the only HTML.
 func RenderDescribedHTML(plain string) template.HTML {
 	escaped := html.EscapeString(plain)
+	//nolint:gosec // G203: describe text is escaped before code spans are inserted
 	return template.HTML(codeMarkPattern.ReplaceAllStringFunc(escaped, func(match string) string {
 		parts := codeMarkPattern.FindStringSubmatch(match)
 		if len(parts) != 2 {

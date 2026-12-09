@@ -193,7 +193,7 @@ func getFile(logger log.Logger, cfg service.DisplayConfig, listers filelist.List
 		err = getFileTmpl.Execute(w, getFileTemplate{
 			Filename:     filepath.Base(fullPath),
 			BaseURL:      baseURL(basePath),
-			Contents:     template.HTML(contents.String()),
+			Contents:     template.HTML(contents.String()), //nolint:gosec // G203: ACH describe is escaped in RenderDescribedHTML; other writers use html.EscapeString
 			Valid:        validationError,
 			Metadata:     setMetadata(file),
 			HelpfulLinks: cfg.HelpfulLinks,
