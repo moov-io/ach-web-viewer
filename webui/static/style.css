@@ -44,6 +44,10 @@ a {
 pre {
   font-family: 'JetBrains Mono', monospace;
 }
+.ach-code {
+  text-decoration: underline dotted;
+  cursor: help;
+}
 
 header {
   display: grid;
