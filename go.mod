@@ -8,7 +8,7 @@ require (
 	cloud.google.com/go/storage v1.72.0
 	github.com/gorilla/mux v1.8.1
 	github.com/moov-io/ach v1.71.3
-	github.com/moov-io/base v0.69.1
+	github.com/moov-io/base v0.69.2
 	github.com/moov-io/cryptfs v0.13.0
 	github.com/moov-io/fedach v0.3.1
 	github.com/stretchr/testify v1.12.1
