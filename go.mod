@@ -7,9 +7,9 @@ go 1.26.3
 require (
 	cloud.google.com/go/storage v1.72.0
 	github.com/gorilla/mux v1.8.1
-	github.com/moov-io/ach v1.71.3
+	github.com/moov-io/ach v1.72.0
 	github.com/moov-io/base v0.69.2
-	github.com/moov-io/cryptfs v0.13.0
+	github.com/moov-io/cryptfs v0.14.0
 	github.com/moov-io/fedach v0.3.1
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/otel v1.48.0
@@ -112,4 +112,5 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
+	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
