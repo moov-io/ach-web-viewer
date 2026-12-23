@@ -7,7 +7,7 @@ go 1.26.3
 require (
 	cloud.google.com/go/storage v1.72.0
 	github.com/gorilla/mux v1.8.1
-	github.com/moov-io/ach v1.72.0
+	github.com/moov-io/ach v1.72.1
 	github.com/moov-io/base v0.69.3
 	github.com/moov-io/cryptfs v0.14.0
 	github.com/moov-io/fedach v0.3.2
@@ -67,7 +67,7 @@ require (
 	github.com/markbates/pkger v0.17.1 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
-	github.com/moov-io/iso3166 v0.6.0 // indirect
+	github.com/moov-io/iso3166 v0.6.1 // indirect
 	github.com/moov-io/iso4217 v0.5.1 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
