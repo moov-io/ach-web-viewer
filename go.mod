@@ -7,7 +7,7 @@ go 1.26.3
 require (
 	cloud.google.com/go/storage v1.72.0
 	github.com/gorilla/mux v1.8.1
-	github.com/moov-io/ach v1.72.1
+	github.com/moov-io/ach v1.72.2
 	github.com/moov-io/base v0.69.3
 	github.com/moov-io/cryptfs v0.14.0
 	github.com/moov-io/fedach v0.3.2
