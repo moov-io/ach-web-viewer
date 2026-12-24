@@ -10,7 +10,7 @@ require (
 	github.com/moov-io/ach v1.72.2
 	github.com/moov-io/base v0.69.3
 	github.com/moov-io/cryptfs v0.14.0
-	github.com/moov-io/fedach v0.3.2
+	github.com/moov-io/fedach v0.3.3
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
