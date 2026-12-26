@@ -30,10 +30,10 @@ Before starting please make sure you have Go setup and can build our projects fr
 
 This project uses [Go Modules](https://github.com/golang/go/wiki/Modules) and uses the version of Go in [go.mod](go.mod) or higher. See [Golang's install instructions](https://golang.org/doc/install) for help setting up Go. You can download the source code and we offer [tagged and released versions](https://github.com/moov-io/ach-web-viewer/releases/latest) as well. We highly recommend you use a tagged release for production.
 
-You can pull a working repository of our code code with git:
+You can pull a working copy of our code with git:
 
 ```
-$ midir -p $GOPATH/src/github.com/moov-io/
+$ mkdir -p $GOPATH/src/github.com/moov-io/
 $ cd $GOPATH/src/github.com/moov-io/
 $ git clone git@github.com:moov-io/ach-web-viewer.git
 ```

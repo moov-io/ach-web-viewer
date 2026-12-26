@@ -100,3 +100,66 @@ func TestFilesystemGetFileAbsoluteRoot(t *testing.T) {
 	_, err = ls.GetFile(context.Background(), filepath.Join(root, "missing.ach"))
 	require.ErrorIs(t, err, fs.ErrNotExist)
 }
+
+func TestFilesystemGetFilesSizeAndSkippedFiles(t *testing.T) {
+	ach, err := os.ReadFile(filepath.Join("..", "..", "testdata", "ppd-debit.ach"))
+	require.NoError(t, err)
+
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "ppd-debit.ach"), ach, 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "REPORT.ACK"), []byte("ack"), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, ".placeholder"), []byte("keep"), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "notes.md"), []byte("notes"), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "noextension"), []byte("none"), 0600))
+	require.NoError(t, os.Mkdir(filepath.Join(root, ".hidden"), 0750))
+	require.NoError(t, os.WriteFile(filepath.Join(root, ".hidden", "hidden.ach"), ach, 0600))
+
+	ls, err := newFilesystemLister("src", &service.FilesystemConfig{Paths: []string{root}})
+	require.NoError(t, err)
+
+	files, err := ls.GetFiles(context.Background(), ListOpts{
+		StartDate: time.Now().Add(-time.Hour),
+		EndDate:   time.Now().Add(time.Hour),
+	})
+	require.NoError(t, err)
+
+	sizes := make(map[string]int64)
+	for _, f := range files.Files {
+		sizes[f.Name] = f.Size
+	}
+	require.Equal(t, map[string]int64{
+		"ppd-debit.ach": int64(len(ach)),
+		"REPORT.ACK":    3,
+	}, sizes)
+}
+
+func TestFilesystemGetFilesMissingDirectory(t *testing.T) {
+	ls, err := newFilesystemLister("src", &service.FilesystemConfig{Paths: []string{filepath.Join(t.TempDir(), "missing")}})
+	require.NoError(t, err)
+
+	files, err := ls.GetFiles(context.Background(), ListOpts{
+		StartDate: time.Now().Add(-time.Hour),
+		EndDate:   time.Now().Add(time.Hour),
+	})
+	require.NoError(t, err)
+	require.Empty(t, files.Files)
+}
+
+func TestFilesystemGetFilesHiddenRoot(t *testing.T) {
+	ach, err := os.ReadFile(filepath.Join("..", "..", "testdata", "ppd-debit.ach"))
+	require.NoError(t, err)
+
+	root := filepath.Join(t.TempDir(), ".ach")
+	require.NoError(t, os.Mkdir(root, 0750))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "ppd-debit.ach"), ach, 0600))
+
+	ls, err := newFilesystemLister("src", &service.FilesystemConfig{Paths: []string{root}})
+	require.NoError(t, err)
+
+	files, err := ls.GetFiles(context.Background(), ListOpts{
+		StartDate: time.Now().Add(-time.Hour),
+		EndDate:   time.Now().Add(time.Hour),
+	})
+	require.NoError(t, err)
+	require.Len(t, files.Files, 1)
+}

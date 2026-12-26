@@ -1,6 +1,197 @@
-## Future Releases
+## Unreleased
 
-Please refer to the [Github Releases](https://github.com/moov-io/ach-web-viewer/releases) page for future updates.
+BUG FIXES
+
+- filelist: log a warning when a filesystem source directory is missing or can not be read
+- filelist: do not list hidden files, hidden directories and files with an extension that the viewer does not support
+- filelist: set the file size of filesystem entries in the file list
+- web: return 400 and a clear error when `startDate` or `endDate` is not valid
+- web: do not show the source ID two times in the path of a file
+- api: return `application/json` as the content type of `GET {BasePath}/files`
+
+IMPROVEMENTS
+
+- docs: add a reverse proxy example that keeps the path prefix
+- docs: describe the container user and the file permissions on the host
+- docs: correct the description of `make install` and add the `.adv`, `.crf`, `.eod` and `.xml` extensions
+- build: do not use `-it` in `make docker-run`, so it works without a TTY
+- git: ignore files that are copied into `data/`, but keep `data/.placeholder`
+
+## v0.16.4 (Released 2026-12-24)
+
+BUILD
+
+- Update `github.com/moov-io/ach` to `v1.72.2` (#421, #422)
+- Update `github.com/moov-io/iso3166` to `v0.6.1` (#421)
+- Update `github.com/moov-io/fedach` to `v0.3.3` (#423)
+
+## v0.16.3 (Released 2026-12-23)
+
+BUILD
+
+- Update `github.com/moov-io/ach` to `v1.72.0` (#419)
+- Update `github.com/moov-io/base` to `v0.69.3` (#420)
+- Update `github.com/moov-io/cryptfs` to `v0.14.0` (#419)
+- Update `github.com/moov-io/fedach` to `v0.3.2` (#420)
+- Update `gocloud.dev` to `v0.51.0` (#417)
+- Update dependencies (#415, #419)
+- Update GitHub Actions workflow dependencies (#418)
+
+## v0.16.2 (Released 2026-12-17)
+
+BUILD
+
+- Update `github.com/moov-io/ach` to v1.71.2 (#414)
+
+## v0.16.1 (Released 2026-12-15)
+
+BUILD
+
+- Update dependencies: moov-io/ach v1.71.1 (#413), moov-io/base v0.69.1 and moov-io/fedach v0.3.1 (#412)
+
+## v0.16.0 (Released 2026-12-10)
+
+IMPROVEMENTS
+
+- Show hover titles for return and correction codes in the web UI (#410)
+- Remove the deprecated `PreferServerCipherSuites` TLS setting. Go ignores this setting, so the behavior does not change (#408)
+
+BUILD
+
+- Update dependencies: opentelemetry-go (#403), gocloud.dev (#404), and golang.org/x/text (#409)
+- Update `github.com/moov-io/ach` to v1.70.1 (#402)
+- Update the moov-io modules: ach v1.71.0, base v0.69.0, cryptfs v0.13.0, and iso4217 v0.5.1
+
+## v0.15.0 (Released 2026-12-02)
+
+ach-web-viewer now stops at startup when no sources are configured, instead of starting with nothing to show. `/debug/pprof` is now off unless you enable it in the config.
+
+The `docker-compose.yml` file of the repository now has an ach-web-viewer service, and the Docker Hub `latest` tag moves only for releases that are not pre-releases.
+
+BUG FIXES
+
+- fix: turn off /debug/pprof unless it is enabled in the config (#399)
+- fix: stop at startup when no sources are configured (#398)
+
+BUILD
+
+- build: add an ach-web-viewer service to docker-compose.yml (#400)
+- ci: push the Docker Hub latest tag only for a release that is not a pre-release (#401)
+- Update the Go dependencies to their latest versions, including `moov-io/ach` v1.70.0, `moov-io/base` v0.68.4, `moov-io/cryptfs` v0.12.2 and `moov-io/fedach` v0.3.0
+
+## v0.14.1 (Released 2026-11-30)
+
+This release opens files under an absolute filesystem path (for example `/data/` in Docker), shows why a file page fails, and shuts down cleanly on SIGTERM. The docs cover self-hosting, security, and the full configuration.
+
+BUG FIXES
+
+- Files under an absolute source path open on the file page. The web link drops the leading slash, and `GetFile` also tries the path as an absolute path. The file must stay inside a configured path (#396)
+- The file page shows why the file is not shown (not found, invalid path, unknown source, permission denied, or a parse error) and returns a matching HTTP status. Server paths stay in the log (#396)
+- `SIGTERM` and `SIGINT` are logged at the info level and ignore `http.ErrServerClosed` (#396)
+- `make dist` sets the version on release binaries. The server logs a warning when no sources are configured (#396)
+- `configs/config.docker.yml` had the `ACHWebViewer:` key on the same line as a comment, so Docker ignored the full config. The key is on its own line, with a `/data` source (#397)
+
+IMPROVEMENTS
+
+- The README and `docs/RUNNING.md` show `docker run`, release binaries, ports `:8585` (web) and `:9595` (admin), and that the viewer has no authentication or TLS. `docs/CONFIGURATION.md` lists every field, masking, filesystem, ACHGateway, and `gs://` bucket sources (#397)
+
+BUILD
+
+- Update `github.com/moov-io/ach` from v1.68.0 to v1.69.1 (#390, #391, #393)
+- Update `github.com/moov-io/cryptfs` from v0.11.1 to v0.12.1 (#389, #393)
+- Update `github.com/moov-io/base` from v0.68.2 to v0.68.3 (#393)
+- Update `cloud.google.com/go/storage` from v1.71.0 to v1.71.1 (#395)
+
+## v0.14.0 (Pre-release, Released 2026-11-16)
+
+BUILD
+
+- ci: publish linux/amd64 and linux/arm64 docker tags (#387)
+- Update dependencies (#380, #381, #382, #383, #384, #385, #386)
+
+## v0.13.3 (Pre-release, Released 2026-11-03)
+
+BUILD
+
+- Update `github.com/moov-io/ach` to v1.68.0. The ACH writer encodes Nacha records as ISO-8859-1 (#378)
+- Update dependencies (#367 to #377)
+
+## v0.13.2 (Released 2026-10-12)
+
+IMPROVEMENTS
+
+- Operators can disable Go pprof on the admin server with `Servers.Admin.Pprof.Enabled: false`. When the pprof config is not set, pprof stays on, as before (#366)
+- Limit `GetFile` of filesystem sources to the configured roots (#334)
+
+BUILD
+
+- Update `golang.org/x/net` to v0.60.0
+
+## v0.13.1 (Released 2026-08-13)
+
+BUG FIXES
+
+- fix: parse EBCDIC FedACH ACK files after GPG unwrap
+
+## v0.13.0 (Released 2026-08-13)
+
+ADDITIONS
+
+- Show FedACH FAHK/ACK (`.ack`) reports in the same list and file viewer as ACH files
+- Parse files through a format registry, so more FedACH report types can be added later
+- Known FedACH types that are not implemented (`.adv`, `.crf`, `.eod`, `.xml`) are shown as pending, not as unknown
+
+BUILD
+
+- feat: display FedACH FAHK/ACK reports alongside ACH files (#330)
+- Update dependencies (#315, #324, #325, #326, #327, #328, #329)
+
+## v0.12.11 (Released 2026-07-30)
+
+BUILD
+
+- Update `github.com/moov-io/ach` to v1.62.0
+- Update `google.golang.org/grpc` to v1.82.1 (GO-2026-6061)
+- Update dependencies (#309 to #322)
+
+## v0.12.10 (Tagged 2026-07-30)
+
+BUILD
+
+- Update `github.com/moov-io/ach` to v1.62.0
+
+## v0.12.9 (Released 2026-05-11)
+
+BUILD
+
+- Update dependencies (#257 to #305)
+
+## v0.12.8 (Released 2025-07-14)
+
+BUG FIXES
+
+- filelist: fix concurrent collection
+
+BUILD
+
+- Update dependencies (#254, #255, #256)
+
+## v0.12.7 (Released 2025-07-07)
+
+IMPROVEMENTS
+
+- filelist: read JSON paths as well (#250)
+- filelist: make bucketLister.GetFiles concurrent, add telemetry (#253)
+
+BUILD
+
+- Update dependencies (#251, #252)
+
+## v0.12.6 (Released 2025-06-24)
+
+BUILD
+
+- Update dependencies (#243, #245, #246, #248)
 
 ## v0.12.5 (Released 2025-05-19)
 

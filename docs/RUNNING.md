@@ -49,6 +49,15 @@ docker run -p 8585:8585 -p 9595:9595 \
 
 Open [http://localhost:8585/](http://localhost:8585/).
 
+#### Container user and file permissions
+
+The container runs as `root`. The files on the host keep their owner and mode when you mount them. The `root` user can read all files, also files with mode `0600`.
+
+You can run the container as a different user, for example with `docker run --user 1000:1000`. That user must be able to read the mounted files and directories. A file with mode `0600` can be read only by its owner.
+
+- If the user can not read a directory, the viewer does not show the files in it. The server log then has a warning that it can not read the directory.
+- If the user can read a directory but can not read a file in it, the viewer shows the file in the list. When you open the file, the page shows "permission denied".
+
 ### Docker Compose
 
 The [docker-compose.yml](../docker-compose.yml) in this repository builds the image and runs it with the same ports, volumes and `APP_CONFIG` as the `docker run` command above. It shows the ACH files in the `data` directory of the repository, with the [Docker configuration](../configs/config.docker.yml).
@@ -69,7 +78,7 @@ APP_CONFIG=./config.yml ./ach-web-viewer-linux-amd64
 
 ### Local Development
 
-Run a one-time setup command to install dev dependencies
+`make install` runs `go mod tidy` to download the Go modules:
 
 ```
 make install
@@ -105,6 +114,27 @@ The list shows the files that were last modified in a date range. The default ra
 A file that is older than the range is not listed, but you can still open it with its URL.
 
 The file page shows why a file can not be shown, for example that it was not found or is not inside a configured source. More details are in the server log.
+
+### Reverse proxy
+
+To serve ACH Web Viewer under a path prefix, for example `/ach/`, keep the prefix in the request that the proxy sends. Set `Servers.Public.BasePath` to the same prefix.
+
+```yaml
+ACHWebViewer:
+  Servers:
+    Public:
+      BasePath: "/ach"
+```
+
+This nginx configuration keeps the prefix:
+
+```nginx
+location /ach/ {
+    proxy_pass http://127.0.0.1:8585;
+}
+```
+
+Do not remove the prefix in the proxy. If the proxy removes the prefix, the pages can not load their CSS and JavaScript, because those requests return 404. The pages are then shown without styles.
 
 ### List all files
 

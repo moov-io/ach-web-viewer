@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/moov-io/ach-web-viewer/pkg/service"
+	"github.com/moov-io/base/log"
 	"github.com/moov-io/base/telemetry"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -18,6 +19,7 @@ import (
 type filesystemLister struct {
 	sourceID string
 	dirs     []string
+	logger   log.Logger
 }
 
 func newFilesystemLister(sourceID string, cfg *service.FilesystemConfig) (*filesystemLister, error) {
@@ -27,6 +29,7 @@ func newFilesystemLister(sourceID string, cfg *service.FilesystemConfig) (*files
 	return &filesystemLister{
 		sourceID: sourceID,
 		dirs:     cfg.Paths,
+		logger:   log.NewDefaultLogger(),
 	}, nil
 }
 
@@ -43,8 +46,23 @@ func (ls *filesystemLister) GetFiles(ctx context.Context, opts ListOpts) (Files,
 		SourceType: "Filesystem",
 	}
 	for i := range ls.dirs {
+		root := filepath.Clean(ls.dirs[i])
 		err := filepath.Walk(ls.dirs[i], func(path string, info fs.FileInfo, err error) error {
-			if err != nil || info.IsDir() {
+			if err != nil {
+				// A missing or unreadable directory is skipped, so write a warning to help find mount and permission problems.
+				ls.logger.Warn().Logf("source %s: unable to read %s: %v", ls.sourceID, path, err)
+				return nil
+			}
+			if info.IsDir() {
+				// Skip hidden directories, but not the configured root itself
+				if filepath.Clean(path) != root && strings.HasPrefix(info.Name(), ".") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+
+			// Skip hidden files and files that the viewer can not show
+			if strings.HasPrefix(info.Name(), ".") || !isSupportedFile(info.Name()) {
 				return nil
 			}
 
@@ -58,6 +76,7 @@ func (ls *filesystemLister) GetFiles(ctx context.Context, opts ListOpts) (Files,
 				Name:        filepath.Base(path),
 				StoragePath: dir,
 				CreatedAt:   info.ModTime(),
+				Size:        info.Size(),
 			})
 			return nil
 		})
@@ -150,4 +169,16 @@ func (ls *filesystemLister) underConfiguredRoot(path string) bool {
 		return true
 	}
 	return false
+}
+
+// isSupportedFile reports whether the name has an extension of a registered format.
+func isSupportedFile(name string) bool {
+	ext := normalizeExt(filepath.Ext(name))
+	if ext == "" {
+		return false
+	}
+	formatsMu.RLock()
+	defer formatsMu.RUnlock()
+	_, ok := byExt[ext]
+	return ok
 }
