@@ -134,7 +134,10 @@ location /ach/ {
 }
 ```
 
-Do not remove the prefix in the proxy. If the proxy removes the prefix, the pages can not load their CSS and JavaScript, because those requests return 404. The pages are then shown without styles.
+Do not remove the prefix in the proxy.
+
+- If the proxy removes the prefix and `Servers.Public.BasePath` is `"/ach"`, the requests do not match a route. The pages and the CSS and JavaScript files return 404.
+- If the proxy removes the prefix and `Servers.Public.BasePath` is not set, the list page can load. But the CSS and the JavaScript are at paths without the prefix, for example `/static/style.css`. The proxy does not send these paths to ACH Web Viewer, so they return 404. The page is then shown without styles. The "Back" link on the file page also goes to `/`, which is not under the prefix.
 
 ### List all files
 

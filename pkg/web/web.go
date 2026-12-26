@@ -128,7 +128,11 @@ func cleanPath(storagePath string) string {
 		return "/"
 	}
 	// Use forward slashes on every platform, because bucket keys and URLs use them.
-	return path.Clean(filepath.ToSlash(storagePath)) + "/"
+	cleaned := path.Clean(filepath.ToSlash(storagePath))
+	if strings.HasSuffix(cleaned, "/") {
+		return cleaned
+	}
+	return cleaned + "/"
 }
 
 func groupFileListings(listings []listFile) (out []listFileGroup) {

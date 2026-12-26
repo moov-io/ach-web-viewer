@@ -194,4 +194,5 @@ func TestCleanPath(t *testing.T) {
 	require.Equal(t, "/data/", cleanPath("/data/"))
 	require.Equal(t, "testdata/fedach/", cleanPath("testdata/fedach/"))
 	require.Equal(t, "/", cleanPath(""))
+	require.Equal(t, "/", cleanPath("/"))
 }
