@@ -139,3 +139,60 @@ func TestGetFile_ReturnCodeHover(t *testing.T) {
 	require.NotContains(t, body, "&lt;span")
 	require.Contains(t, body, `class="ach-code"`)
 }
+
+func TestListFiles_InvalidDate(t *testing.T) {
+	env := &service.Environment{
+		Logger:       log.NewNopLogger(),
+		Config:       &service.Config{},
+		PublicRouter: mux.NewRouter(),
+	}
+	listers, err := filelist.NewListers(service.Sources{
+		{ID: "testdata", Filesystem: &service.FilesystemConfig{Paths: []string{"../../testdata/"}}},
+	})
+	require.NoError(t, err)
+	AppendRoutes(env, listers, "")
+
+	for _, query := range []string{"?startDate=bad", "?endDate=2026-13-01", "?startDate=01-02-2026"} {
+		req := httptest.NewRequest("GET", "/"+query, nil)
+		w := httptest.NewRecorder()
+		env.PublicRouter.ServeHTTP(w, req)
+		require.Equal(t, http.StatusBadRequest, w.Code, query)
+		require.Contains(t, w.Body.String(), "invalid startDate or endDate", query)
+		require.NotContains(t, w.Body.String(), "ACH file viewer", query)
+	}
+}
+
+func TestListFiles_CleanPath(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	ach, err := os.ReadFile(filepath.Join("..", "..", "testdata", "ppd-debit.ach"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(root, "ppd-debit.ach"), ach, 0600))
+
+	env := &service.Environment{
+		Logger:       log.NewNopLogger(),
+		Config:       &service.Config{},
+		PublicRouter: mux.NewRouter(),
+	}
+	listers, err := filelist.NewListers(service.Sources{
+		{ID: "data", Filesystem: &service.FilesystemConfig{Paths: []string{root}}},
+	})
+	require.NoError(t, err)
+	AppendRoutes(env, listers, "")
+
+	req := httptest.NewRequest("GET", "/?startDate=2000-01-01", nil)
+	w := httptest.NewRecorder()
+	env.PublicRouter.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+
+	shown := filepath.ToSlash(filepath.Clean(root)) + "/"
+	require.Contains(t, w.Body.String(), `<span class="clean-path">`+shown+`</span>`)
+	require.NotContains(t, w.Body.String(), `<span class="clean-path">/data`)
+}
+
+func TestCleanPath(t *testing.T) {
+	require.Equal(t, "/data/", cleanPath("/data/"))
+	require.Equal(t, "testdata/fedach/", cleanPath("testdata/fedach/"))
+	require.Equal(t, "/", cleanPath(""))
+	require.Equal(t, "/", cleanPath("/"))
+}

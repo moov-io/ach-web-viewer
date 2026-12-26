@@ -72,8 +72,9 @@ func listFiles(logger log.Logger, listers filelist.Listers, basePath string) htt
 
 		opts, err := filelist.ReadListOptions(r)
 		if err != nil {
-			logger.Set("service", log.String("web")).Error().LogErrorf("problem reading list params: %v", err)
-			w.WriteHeader(http.StatusInternalServerError)
+			logger.Set("service", log.String("web")).Warn().Logf("problem reading list params: %v", err)
+			http.Error(w, invalidDateMessage, http.StatusBadRequest)
+			return
 		}
 
 		resp, err := listers.GetFiles(ctx, opts)
@@ -100,7 +101,7 @@ func listFiles(logger log.Logger, listers filelist.Listers, basePath string) htt
 
 				listings = append(listings, listFile{
 					Path:      fullPath,
-					CleanPath: cleanPath(basePath, fullPath),
+					CleanPath: cleanPath(files.Files[i].StoragePath),
 					Filename:  files.Files[i].Name,
 					CreatedAt: files.Files[i].CreatedAt,
 				})
@@ -118,9 +119,20 @@ func listFiles(logger log.Logger, listers filelist.Listers, basePath string) htt
 	}
 }
 
-// cleanPath will strip fluff from paths so the web output is more clear where files come from.
-func cleanPath(baseURL, path string) string {
-	return filepath.Dir(strings.TrimPrefix(path, filepath.Join(baseURL, "sources"))) + "/"
+// invalidDateMessage is shown when startDate or endDate is not a date in the YYYY-MM-DD format.
+const invalidDateMessage = "invalid startDate or endDate: use the YYYY-MM-DD format, for example 2026-01-31"
+
+// cleanPath returns the directory of a file for the web output, so it is clear where the file comes from.
+func cleanPath(storagePath string) string {
+	if storagePath == "" {
+		return "/"
+	}
+	// Use forward slashes on every platform, because bucket keys and URLs use them.
+	cleaned := path.Clean(filepath.ToSlash(storagePath))
+	if strings.HasSuffix(cleaned, "/") {
+		return cleaned
+	}
+	return cleaned + "/"
 }
 
 func groupFileListings(listings []listFile) (out []listFileGroup) {

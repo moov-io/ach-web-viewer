@@ -113,7 +113,7 @@ Each source has an `id` and one of `filesystem`, `ACHGateway` or `bucket`. The f
 
 If the viewer can not read one source, the file list shows an error for all sources. Make sure each source in the configuration can be reached.
 
-The viewer reads files with these extensions: `.ach`, `.txt`, `.json` (ACH files) and `.ack` (FedACH acknowledgements).
+The viewer reads files with these extensions: `.ach`, `.txt`, `.json` (ACH files) and `.ack` (FedACH acknowledgements). It also lists `.adv`, `.crf`, `.eod` and `.xml` files (other FedACH reports). These files are not parsed yet, and the file page says that they are not supported yet. A filesystem source does not list hidden files (names that start with `.`), hidden directories, and files with other extensions.
 
 #### Filesystem
 

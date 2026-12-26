@@ -24,10 +24,18 @@ func listFiles(logger log.Logger, listers filelist.Listers) http.HandlerFunc {
 		ctx, span := telemetry.StartSpan(r.Context(), "api-list-files")
 		defer span.End()
 
+		w.Header().Set("Content-Type", "application/json")
+
 		opts, err := filelist.ReadListOptions(r)
 		if err != nil {
-			logger.Set("service", log.String("api")).Error().LogErrorf("problem reading list params: %v", err)
-			w.WriteHeader(http.StatusInternalServerError)
+			logger.Set("service", log.String("api")).Warn().Logf("problem reading list params: %v", err)
+			w.WriteHeader(http.StatusBadRequest)
+			if err := json.NewEncoder(w).Encode(map[string]string{
+				"error": "invalid startDate or endDate: use the YYYY-MM-DD format, for example 2026-01-31",
+			}); err != nil {
+				logger.Set("service", log.String("api")).Error().LogErrorf("problem writing error response: %v", err)
+			}
+			return
 		}
 
 		resp, err := listers.GetFiles(ctx, opts)

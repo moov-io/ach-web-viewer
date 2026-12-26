@@ -43,3 +43,7 @@ cover.out
 /vendor/
 # Downloaded tools
 *.whl
+
+# Files copied into data/ for the Docker Compose quickstart
+data/*
+!data/.placeholder
