@@ -48,6 +48,33 @@ func TestDescribeFileError(t *testing.T) {
 	}
 }
 
+func TestMetadata_SourceLabels(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yml")
+	require.NoError(t, os.WriteFile(path, []byte(`ACHWebViewer:
+  Sources:
+    - id: inbound
+      labels:
+        Entries: "unknown"
+        File Size: "unknown"
+        status: pending
+`), 0600))
+	t.Setenv("APP_CONFIG", path)
+	cfg, err := service.LoadConfig(log.NewNopLogger())
+	require.NoError(t, err)
+	require.Len(t, cfg.Sources, 1)
+	file := &filelist.File{
+		Labels:   cfg.Sources[0].Labels,
+		Document: &filelist.TextReport{Meta: map[string]string{"Entries": "1"}},
+	}
+	meta := setMetadata(file)
+	require.Equal(t, "1", meta["Entries"])
+	require.Equal(t, "0.0 KBs", meta["File Size"])
+	require.Equal(t, "pending", meta["status"])
+	require.NotContains(t, meta, "entries")
+	require.NotContains(t, meta, "file size")
+	require.Equal(t, "unknown", file.Labels["entries"])
+}
+
 func TestGetFile_AbsoluteSource(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("absolute paths with a leading slash are not used on windows")
@@ -66,7 +93,7 @@ func TestGetFile_AbsoluteSource(t *testing.T) {
 		PublicRouter: mux.NewRouter(),
 	}
 	listers, err := filelist.NewListers(service.Sources{
-		{ID: "odfi", Filesystem: &service.FilesystemConfig{Paths: []string{root + "/"}}},
+		{ID: "odfi", Labels: map[string]string{"status": "pending"}, Filesystem: &service.FilesystemConfig{Paths: []string{root + "/"}}},
 	})
 	require.NoError(t, err)
 	AppendRoutes(env, listers, "")
@@ -83,12 +110,14 @@ func TestGetFile_AbsoluteSource(t *testing.T) {
 	require.Equal(t, http.StatusOK, code)
 	link := "sources/odfi" + root + "/ppd-debit.ach"
 	require.Contains(t, body, `href="`+link+`"`)
+	require.Contains(t, body, "status=pending")
 
 	// The leading slash of the root is gone from the link, the same as in a browser
 	code, body = get("/" + link)
 	require.Equal(t, http.StatusOK, code)
 	require.NotContains(t, body, "file not found")
 	require.Contains(t, body, "ppd-debit.ach")
+	require.Contains(t, body, "<td>pending</td>")
 
 	// Files outside of the source and missing files show the reason
 	code, body = get("/sources/odfi/etc/passwd")

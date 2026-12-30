@@ -39,6 +39,7 @@ type listFile struct {
 	Path      string
 	CleanPath string
 	Filename  string
+	Labels    map[string]string
 	CreatedAt time.Time
 }
 
@@ -103,6 +104,7 @@ func listFiles(logger log.Logger, listers filelist.Listers, basePath string) htt
 					Path:      fullPath,
 					CleanPath: cleanPath(files.Files[i].StoragePath),
 					Filename:  files.Files[i].Name,
+					Labels:    files.Files[i].Labels,
 					CreatedAt: files.Files[i].CreatedAt,
 				})
 			}
@@ -241,14 +243,22 @@ func setMetadata(file *filelist.File) map[string]string {
 	out := make(map[string]string)
 
 	if file != nil {
-		out["Created At"] = file.CreatedAt.Format(time.RFC1123)
-		if n := file.RecordCount(); n > 0 {
-			out["Record Count"] = fmt.Sprintf("%d", n)
-		}
-		out["File Size"] = fmt.Sprintf("%.1f KBs", float64(file.Size)/1024.0)
 		for k, v := range file.Metadata() {
 			out[k] = v
 		}
+		set := func(key, value string) {
+			for label := range file.Labels {
+				if strings.EqualFold(label, key) {
+					delete(out, label)
+				}
+			}
+			out[key] = value
+		}
+		set("Created At", file.CreatedAt.Format(time.RFC1123))
+		if n := file.RecordCount(); n > 0 {
+			set("Record Count", fmt.Sprintf("%d", n))
+		}
+		set("File Size", fmt.Sprintf("%.1f KBs", float64(file.Size)/1024.0))
 	}
 
 	return out

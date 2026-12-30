@@ -27,12 +27,33 @@ func TestListFiles(t *testing.T) {
 	router.ServeHTTP(w, req)
 	require.Equal(t, http.StatusOK, w.Code)
 	require.Equal(t, "application/json", w.Header().Get("Content-Type"))
+	require.NotContains(t, w.Body.String(), `"Labels"`)
 
 	var resp wrapper
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 	require.NotEmpty(t, resp.Sources["testdata"].Files)
 	for _, f := range resp.Sources["testdata"].Files {
 		require.Greater(t, f.Size, int64(0), f.Name)
+	}
+}
+
+func TestListFiles_SourceLabels(t *testing.T) {
+	labels := map[string]string{"status": "pending", "region": "west"}
+	listers, err := filelist.NewListers(service.Sources{
+		{ID: "testdata", Labels: labels, Filesystem: &service.FilesystemConfig{Paths: []string{"../../testdata/"}}},
+	})
+	require.NoError(t, err)
+
+	req := httptest.NewRequest("GET", "/files?startDate=2000-01-01", nil)
+	w := httptest.NewRecorder()
+	listFiles(log.NewNopLogger(), listers).ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+
+	var resp wrapper
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	require.NotEmpty(t, resp.Sources["testdata"].Files)
+	for _, f := range resp.Sources["testdata"].Files {
+		require.Equal(t, labels, f.Labels)
 	}
 }
 

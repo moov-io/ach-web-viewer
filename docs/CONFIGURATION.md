@@ -48,6 +48,8 @@ ACHWebViewer:
   Sources:
     # Files in a directory on this machine
     - id: "mergable"
+      labels:
+        status: "pending"
       filesystem:
         paths:
           - "./testdata/"
@@ -110,6 +112,10 @@ Masking is applied to ACH files. Other file types, such as FedACH reports, are s
 ### Sources
 
 Each source has an `id` and one of `filesystem`, `ACHGateway` or `bucket`. The files of all sources are shown on the same page. At least one source is required. The server stops at startup with an error when no sources are configured.
+
+Set `labels` to a map of strings to label every file from a source. For example, use `status: "pending"` for one source and `status: "uploaded"` for another. The configuration loader lowercases label names. The viewer shows labels next to each filename and in the file metadata. If a label matches a file field, even with different capitalization, the metadata table shows only the file value.
+
+`GET {BasePath}/files` includes the labels in each file's `Labels` object. It omits `Labels` when no labels are configured.
 
 If the viewer can not read one source, the file list shows an error for all sources. Make sure each source in the configuration can be reached.
 
