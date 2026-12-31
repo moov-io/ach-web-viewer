@@ -1,4 +1,4 @@
-## Unreleased
+## v0.16.5 (Released 2026-12-31)
 
 BUG FIXES
 
@@ -16,6 +16,12 @@ IMPROVEMENTS
 - docs: correct the description of `make install` and add the `.adv`, `.crf`, `.eod` and `.xml` extensions
 - build: do not use `-it` in `make docker-run`, so it works without a TTY
 - git: ignore files that are copied into `data/`, but keep `data/.placeholder`
+
+BUILD
+
+- Update `github.com/moov-io/ach` to v1.72.4 (#431)
+- Update `github.com/moov-io/base` to v0.69.4 and other Go dependencies (#426)
+- Update GitHub Actions workflow dependencies (#425)
 
 ## v0.16.4 (Released 2026-12-24)
 
