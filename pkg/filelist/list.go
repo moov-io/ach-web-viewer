@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -31,6 +32,7 @@ type Files struct {
 type File struct {
 	Name        string
 	StoragePath string
+	Labels      map[string]string `json:",omitempty"`
 	Document    Document
 
 	CreatedAt time.Time
@@ -55,11 +57,28 @@ func (f *File) RecordCount() int64 {
 	return f.Document.RecordCount()
 }
 
+// Metadata includes source labels even before the document is loaded.
+// Document fields take precedence over labels regardless of case.
 func (f *File) Metadata() map[string]string {
-	if f == nil || f.Document == nil {
+	if f == nil {
 		return nil
 	}
-	return f.Document.Metadata()
+	if f.Document == nil {
+		return maps.Clone(f.Labels)
+	}
+	if len(f.Labels) == 0 {
+		return f.Document.Metadata()
+	}
+	out := maps.Clone(f.Labels)
+	for key, value := range f.Document.Metadata() {
+		for label := range f.Labels {
+			if strings.EqualFold(label, key) {
+				delete(out, label)
+			}
+		}
+		out[key] = value
+	}
+	return out
 }
 
 type Lister interface {
@@ -70,6 +89,27 @@ type Lister interface {
 }
 
 type Listers []Lister
+
+type labeledLister struct {
+	Lister
+	labels map[string]string
+}
+
+func (ls labeledLister) GetFiles(ctx context.Context, opts ListOpts) (Files, error) {
+	files, err := ls.Lister.GetFiles(ctx, opts)
+	for i := range files.Files {
+		files.Files[i].Labels = maps.Clone(ls.labels)
+	}
+	return files, err
+}
+
+func (ls labeledLister) GetFile(ctx context.Context, path string) (*File, error) {
+	file, err := ls.Lister.GetFile(ctx, path)
+	if file != nil {
+		file.Labels = maps.Clone(ls.labels)
+	}
+	return file, err
+}
 
 func (ls Listers) GetFiles(ctx context.Context, opts ListOpts) (map[string]Files, error) {
 	out := make(map[string]Files)
@@ -108,6 +148,9 @@ func NewListers(ss service.Sources) (Listers, error) {
 		ls, err := createLister(ss[i])
 		if err != nil {
 			return out, err
+		}
+		if len(ss[i].Labels) > 0 {
+			ls = labeledLister{Lister: ls, labels: maps.Clone(ss[i].Labels)}
 		}
 		out = append(out, ls)
 	}

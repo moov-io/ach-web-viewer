@@ -64,7 +64,8 @@ type HelpfulLinks struct {
 type Sources []Source
 
 type Source struct {
-	ID string
+	ID     string
+	Labels map[string]string
 
 	ACHGateway *ACHGatewayConfig
 	Bucket     *BucketConfig

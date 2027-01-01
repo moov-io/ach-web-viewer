@@ -33,6 +33,7 @@
               <div>
                 <span class="clean-path">{{ $file.CleanPath }}</span>
                 {{ $file.Filename }}
+                {{ range $key, $value := $file.Labels }}<small> · {{ $key }}={{ $value }}</small>{{ end }}
               </div>
             </a>
           {{ end }}

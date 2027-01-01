@@ -11,6 +11,7 @@ BUG FIXES
 
 IMPROVEMENTS
 
+- filelist: show optional source labels on each file in the viewer and the JSON file list
 - docs: add a reverse proxy example that keeps the path prefix
 - docs: describe the container user and the file permissions on the host
 - docs: correct the description of `make install` and add the `.adv`, `.crf`, `.eod` and `.xml` extensions
